@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /server/
+Disallow: /scripts/
+Disallow: /tools/
+
+Sitemap: https://iziproductions.ng/sitemap.xml
