@@ -2338,4 +2338,44 @@ function setManifestoBackground() {
 
 /* ---------- boot ---------- */
 loadAll();
-runBootSequence();
+
+/* Deep links from the static SEO pages (/product/…, /shop/…): ?product=ID or ?shop=Tops&sub=Tees.
+   A shopper arriving from Google skips the onboarding film and lands straight in the shop. */
+function readDeepLink() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("product")) return { product: q.get("product") };
+    if (q.has("shop")) return { shop: q.get("shop"), sub: q.get("sub") };
+  } catch (e) {}
+  return null;
+}
+
+function skipIntroForDeepLink() {
+  const loader = document.getElementById("view-loader");
+  if (loader) {
+    loader.classList.add("hidden");
+    loader.setAttribute("aria-hidden", "true");
+  }
+  const intro = document.getElementById("view-intro");
+  if (intro) {
+    intro.classList.add("hidden");
+    intro.setAttribute("aria-hidden", "true");
+  }
+  releaseIntroFilm();
+  document.body.classList.remove("lock-scroll");
+  document.querySelectorAll(".hero-reveal").forEach((el) => el.classList.add("in"));
+}
+
+const deepLink = readDeepLink();
+if (deepLink) {
+  skipIntroForDeepLink();
+  // product-viewer.js loads after this file, so wait until every script is in
+  window.addEventListener("DOMContentLoaded", () => {
+    const hasProduct = !!deepLink.product && catalog.some((p) => p.id === deepLink.product);
+    const cat = deepLink.shop && deepLink.shop !== "All" ? deepLink.shop : null;
+    goShop(hasProduct || !cat ? "All" : cat, hasProduct ? null : deepLink.sub || null);
+    if (hasProduct) openModal(deepLink.product);
+  });
+} else {
+  runBootSequence();
+}

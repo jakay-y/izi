@@ -2,7 +2,7 @@
 # Public Paystack key is injected at build time into js/env.js
 
 [build]
-  command = "node scripts/generate-env.js"
+  command = "node scripts/generate-env.js && node scripts/generate-seo.js"
   publish = "."
 
 # Onboarding film + posters: cached for a year. They are referenced with a ?v= query
