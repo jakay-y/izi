@@ -514,7 +514,7 @@ function formatNGN(n) {
   return (
     "₦" +
     num.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     })
   );
@@ -622,20 +622,38 @@ function normalizeCatalogImages() {
 }
 
 /* ---------- storefront render ---------- */
+/* One card for the home grid and the shop: the garment on its own white, black
+   or grey stage (same choice as the product viewer), name and price underneath. */
+function productCardHtml(p) {
+  const src = pvSrc(p);
+  const onSale = p.compareAt && p.compareAt > p.price;
+  const tag = onSale ? "Sale" : p.tag;
+  const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes.join(" / ") : "";
+  const media = src
+    ? `<img src="${src}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`
+    : `<span class="ph-label">Coming soon</span>`;
+  return `
+    <article class="pcard" data-size="${p.size || "normal"}" data-stage="${pvStageOf(p)}" onclick="openModal('${p.id}')"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('${p.id}');}"
+         role="button" tabindex="0" aria-label="View ${escapeHtml(p.name)}, ${formatNGN(p.price)}">
+      <div class="pc-media${pvIsPhoto(p) ? " is-photo" : ""}">
+        ${media}
+        ${tag ? `<span class="pc-tag">${escapeHtml(tag)}</span>` : ""}
+      </div>
+      <div class="pc-name">${escapeHtml(p.name)}</div>
+      <div class="pc-price">${priceLine(p)}</div>
+      ${sizes ? `<div class="pc-meta">${escapeHtml(sizes)}</div>` : ""}
+    </article>`;
+}
+
 function renderBento() {
   const grid = document.getElementById("bentoGrid");
   if (!grid) return;
   normalizeCatalogImages();
 
-  // Stable id order (p1, p2, …) then any extras
-  const visible = catalog
-    .filter((p) => p.visible)
-    .slice()
-    .sort((a, b) => {
-      const na = parseInt(String(a.id).replace(/\D/g, ""), 10) || 0;
-      const nb = parseInt(String(b.id).replace(/\D/g, ""), 10) || 0;
-      return na - nb;
-    });
+  const visible = catalog.filter((p) => p.visible);
+  const idNum = (p) => parseInt(String(p.id).replace(/\D/g, ""), 10) || 0;
+  visible.sort((a, b) => idNum(a) - idNum(b));
 
   const stat = document.getElementById("statCount");
   if (stat) stat.textContent = String(visible.length).padStart(2, "0");
@@ -646,27 +664,7 @@ function renderBento() {
     return;
   }
 
-  grid.innerHTML = visible
-    .map((p) => {
-      const src = productImageSrc(p.image);
-      const imgHtml = src
-        ? `<img src="${src}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`
-        : `<div class="sc-img ph" style="position:absolute;inset:0;margin:0;border:none;border-radius:0;"><span class="ph-label">Coming Soon</span></div>`;
-      return `
-    <div class="bento-item" data-product="${escapeHtml(p.id)}" data-size="${p.size || "normal"}" onclick="openModal('${p.id}')"
-         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('${p.id}');}"
-         role="button" tabindex="0" aria-label="View ${escapeHtml(p.name)}">
-      ${imgHtml}
-      <div class="shade"></div>
-      ${p.tag ? `<span class="badge">${escapeHtml(p.tag)}</span>` : ""}
-      <div class="info">
-        <div class="cat">${escapeHtml(p.category)}${p.shade ? " · " + escapeHtml(p.shade) : ""}</div>
-        <div class="name">${escapeHtml(p.name)}</div>
-        <div class="price">${priceLine(p)}</div>
-      </div>
-    </div>`;
-    })
-    .join("");
+  grid.innerHTML = visible.map(productCardHtml).join("");
 }
 
 /* ---------- product modal ---------- */
@@ -756,7 +754,7 @@ function renderCart() {
     body.innerHTML = `
       <div class="cart-empty">
         <p>Your bag is empty</p>
-        <button type="button" class="btn-primary" onclick="closeCart();goShop('All');">Shop the Drop →</button>
+        <button type="button" class="btn-primary" onclick="closeCart();goShop('All');">Shop the Drop</button>
       </div>`;
     if (foot) foot.hidden = true;
     return;
@@ -1193,7 +1191,7 @@ function onSearchInput() {
       (p) => `
     <div class="search-hit" onclick="closeSearch();openModal('${p.id}');" role="button" tabindex="0"
          onkeydown="if(event.key==='Enter'){closeSearch();openModal('${p.id}');}">
-      <img src="${productImageSrc(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">
+      <span class="sh-thumb" data-stage="${pvStageOf(p)}"><img src="${pvSrc(p)}" alt="" loading="lazy"></span>
       <div class="sh-body">
         <div class="sh-name">${escapeHtml(p.name)}</div>
         <div class="sh-price">${priceLine(p)}</div>
@@ -2195,37 +2193,7 @@ function renderShopGrid() {
   const pageItems = items.slice(start, start + SHOP_PAGE_SIZE);
 
   const grid = document.getElementById("shopGrid");
-  let cardsHtml = pageItems
-    .map((p) => {
-      const src = productImageSrc(p.image);
-      const media = src
-        ? `<img src="${src}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`
-        : `<span class="ph-label">Coming Soon</span>`;
-      const onSale = p.compareAt && p.compareAt > p.price;
-      const badges =
-        (onSale ? `<span class="badge sale">Sale</span>` : "") +
-        (p.tag ? `<span class="badge">${escapeHtml(p.tag)}</span>` : "");
-      return `
-    <article class="shop-card" data-product="${escapeHtml(p.id)}" onclick="openModal('${p.id}')"
-         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openModal('${p.id}');}"
-         role="button" tabindex="0" aria-label="View ${escapeHtml(p.name)}">
-      <div class="sc-img${src ? "" : " ph"}">
-        ${media}
-        ${badges ? `<div class="sc-badges">${badges}</div>` : ""}
-      </div>
-      <div class="sc-meta">
-        <div class="sc-name">${escapeHtml(p.name)}</div>
-        <div class="sc-price">${priceLine(p)}</div>
-        ${p.shade ? `<div class="sc-colors">${escapeHtml(p.shade)}</div>` : ""}
-        ${
-          Array.isArray(p.sizes) && p.sizes.length
-            ? `<div class="sc-colors">${escapeHtml(p.sizes.join(" / "))}</div>`
-            : ""
-        }
-      </div>
-    </article>`;
-    })
-    .join("");
+  let cardsHtml = pageItems.map(productCardHtml).join("");
 
   const filterCount = renderActiveFilters();
   renderCategoryTree();
@@ -2241,7 +2209,7 @@ function renderShopGrid() {
   } else {
     if (!filterCount && total < 6) {
       for (let i = 0; i < 6 - total; i++) {
-        cardsHtml += `<div class="shop-card"><div class="sc-img ph"><span class="ph-label">Coming Soon</span></div><div class="sc-name" style="color:var(--fg-dim);">New Drop</div></div>`;
+        cardsHtml += `<div class="pcard is-empty"><div class="pc-media"><span class="ph-label">Coming soon</span></div><div class="pc-name">New drop</div></div>`;
       }
     }
     grid.innerHTML = cardsHtml;
@@ -2280,8 +2248,8 @@ const FREQUENCIES = {
   signal: {
     code: "03 · SIGNAL",
     title: "Signal frequency",
-    line: "The lip graphic that started the broadcast. Go Izi Baby — white base, pink optional.",
-    productId: "p3",
+    line: "Red flag, worn on purpose. NOT YOUR TYPE says it before you do.",
+    productId: "p20",
   },
   static: {
     code: "04 · STATIC",
@@ -2349,7 +2317,7 @@ function pickFrequency(key) {
     addBtn.textContent = "Out of Stock";
   } else {
     addBtn.disabled = false;
-    addBtn.textContent = "Add to Bag →";
+    addBtn.textContent = "Add to Bag";
   }
 }
 

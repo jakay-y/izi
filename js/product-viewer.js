@@ -98,7 +98,7 @@ function pvFill(p) {
     addBtn.textContent = p.comingSoon ? "Coming Soon" : "Out of Stock";
   } else {
     addBtn.disabled = false;
-    addBtn.textContent = "Add to Bag →";
+    addBtn.textContent = "Add to Bag";
   }
 
   const many = pvItems.length > 1;
