@@ -87,6 +87,51 @@
     }).observe(name, { childList: true });
   }
 
+  /* ripple from wherever a button is pressed (works for taps too) */
+  const PRESSABLE =
+    ".btn-primary, .btn-riot, .btn-ghost, .size-opts button, .qty-control button," +
+    ".pv-pager button, .freq-fab, .search-close, .news-form button";
+  document.addEventListener("pointerdown", (e) => {
+    const btn = e.target.closest && e.target.closest(PRESSABLE);
+    if (!btn || btn.disabled) return;
+    const box = btn.getBoundingClientRect();
+    const size = Math.max(box.width, box.height) * 2;
+    if (getComputedStyle(btn).position === "static") btn.style.position = "relative";
+    btn.style.overflow = "hidden";
+    const dot = document.createElement("span");
+    dot.className = "ripple";
+    dot.setAttribute("aria-hidden", "true");
+    dot.style.width = dot.style.height = size + "px";
+    dot.style.left = e.clientX - box.left - size / 2 + "px";
+    dot.style.top = e.clientY - box.top - size / 2 + "px";
+    btn.appendChild(dot);
+    dot.animate(
+      [{ opacity: 0.35, transform: "scale(0)" }, { opacity: 0, transform: "scale(1)" }],
+      { duration: 600, easing: "ease-out" }
+    );
+    setTimeout(() => dot.remove(), 620);
+  });
+
+  /* the big buttons lean toward the mouse */
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const MAGNETIC = ".btn-primary, .btn-riot, .freq-fab";
+    let current = null;
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        const btn = e.target.closest && e.target.closest(MAGNETIC);
+        if (current && current !== btn) current.style.translate = "";
+        current = btn;
+        if (!btn || btn.disabled) return;
+        const box = btn.getBoundingClientRect();
+        const dx = (e.clientX - box.left - box.width / 2) / box.width;
+        const dy = (e.clientY - box.top - box.height / 2) / box.height;
+        btn.style.translate = `${dx * 10}px ${dy * 8}px`;
+      },
+      { passive: true }
+    );
+  }
+
   /* thin progress line along the top, and a gentle drift on the hero copy */
   const bar = document.createElement("div");
   bar.className = "scroll-bar";

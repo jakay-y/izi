@@ -5461,3 +5461,139 @@ body:has(#view-checkout.active) .freq-fab,
 body:has(#view-success.active) .freq-fab {
   display: none;
 }
+
+/* ---------- button motion ---------- */
+.btn-primary,
+.pv-cta .btn-primary,
+.btn-ghost {
+  background-image: linear-gradient(var(--riot), var(--riot));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+}
+
+.btn-primary,
+.pv-cta .btn-primary,
+.btn-ghost,
+.btn-riot {
+  transition:
+    background-size 0.45s var(--ease),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s ease,
+    translate 0.25s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+/* the ripple drawn by js/motion.js */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  /* red wipes in from the left */
+  .btn-primary:hover:not(:disabled),
+  .pv-cta .btn-primary:hover:not(:disabled),
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--fg);
+    background-size: 100% 100%;
+    border-color: var(--riot);
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(224, 35, 60, 0.4);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background-color: transparent;
+  }
+
+  .pv-cta .btn-primary:hover:not(:disabled) {
+    background-color: var(--pv-ink);
+  }
+
+  /* checkout buttons: a shine passes over */
+  .btn-riot:hover:not(:disabled) {
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%)
+      var(--riot);
+    background-size: 250% 100%;
+    animation: shine 0.9s var(--ease);
+    box-shadow: 0 10px 30px rgba(224, 35, 60, 0.45);
+  }
+
+  .size-opts button:hover {
+    translate: 0 -3px;
+  }
+
+  .pv-close,
+  .cart-close,
+  .mm-close {
+    transition: rotate 0.35s var(--ease), border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .pv-close:hover,
+  .cart-close:hover,
+  .mm-close:hover {
+    rotate: 90deg;
+  }
+
+  .pv-pager button svg {
+    transition: translate 0.25s var(--ease);
+  }
+
+  .pv-pager button:first-child:hover svg {
+    translate: -4px 0;
+  }
+
+  .pv-pager button:last-child:hover svg {
+    translate: 4px 0;
+  }
+}
+
+.size-opts button {
+  transition: translate 0.25s var(--ease), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .size-opts button.active {
+    animation: chipPop 0.4s var(--ease-spring);
+  }
+
+  .freq-fab .dot {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.6);
+    animation: ring 1.8s ease-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary,
+  .pv-cta .btn-primary,
+  .btn-ghost,
+  .btn-riot {
+    transition: none;
+    animation: none;
+  }
+}
+
+@keyframes shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes chipPop {
+  45% {
+    scale: 1.18;
+  }
+}
+
+@keyframes ring {
+  to {
+    box-shadow: 0 0 0 9px rgba(255, 255, 255, 0);
+  }
+}
