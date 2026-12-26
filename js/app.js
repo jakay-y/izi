@@ -1983,9 +1983,9 @@ function updateShopHeading() {
   let html = "";
   if (category) {
     html +=
-      `<span aria-hidden="true">›</span> ` +
+      `<span class="sep" aria-hidden="true"></span> ` +
       (subcategory
-        ? `<button type="button" class="crumb-btn" data-cat="${escapeHtml(category)}">${escapeHtml(category)}</button> <span aria-hidden="true">›</span> <span aria-current="page">${escapeHtml(subcategory)}</span>`
+        ? `<button type="button" class="crumb-btn" data-cat="${escapeHtml(category)}">${escapeHtml(category)}</button> <span class="sep" aria-hidden="true"></span> <span aria-current="page">${escapeHtml(subcategory)}</span>`
         : `<span aria-current="page">${escapeHtml(category)}</span>`);
   }
   tail.innerHTML = html;

@@ -176,7 +176,8 @@ function shell({ title, desc, path: urlPath, image, ogType, ld, nav, body }) {
 <meta name="twitter:image" content="${esc(ogImg)}">
 <link rel="icon" href="/assets/logo.png">
 <link rel="preconnect" href="https://api.fontshare.com">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=general-sans@400,500,600&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap">
 <style>${CSS}</style>
 ${ld.map(jsonLd).join("\n")}
 </head>
