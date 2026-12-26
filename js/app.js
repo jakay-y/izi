@@ -1,14 +1,11 @@
 /* ============================================================
    IZI — storefront logic
-   Catalog, cart, checkout, search, account, frequency, studio
+   Catalog, cart, checkout, search, account, frequency
    ============================================================ */
 
-const STORAGE_KEY = "izi-catalog-v21";
 const CART_KEY = "izi-cart-v1";
 const ORDERS_KEY = "izi-orders-v1";
 const ACCOUNT_KEY = "izi-account-v1";
-const NEWS_KEY = "izi-newsletter-v1";
-const GATE_CODE = "IZI2026";
 const FREE_SHIP_AT = 75000;
 /** Fallback size list when a product has no sizes[] */
 const SIZES = ["S", "M", "L", "XL", "XXL"];
@@ -17,9 +14,6 @@ let catalog = [];
 let cart = [];
 let orders = [];
 let account = null;
-let subscribers = [];
-let pendingImageData = null;
-let editingId = null;
 let modalProduct = null;
 let modalSize = "M";
 let modalQty = 1;
@@ -561,28 +555,17 @@ function lsSet(key, value) {
 
 /* ---------- storage / boot ---------- */
 function loadAll() {
-  const stored = lsGet(STORAGE_KEY, null);
-  catalog = Array.isArray(stored) && stored.length ? stored : SEED_PRODUCTS.slice();
-  if (!stored) lsSet(STORAGE_KEY, catalog);
-  normalizeCatalogImages();
+  /* the catalog always comes from the code, so a push updates every visitor */
+  catalog = SEED_PRODUCTS.slice();
 
   cart = lsGet(CART_KEY, []) || [];
   orders = lsGet(ORDERS_KEY, []) || [];
   account = lsGet(ACCOUNT_KEY, null);
-  subscribers = lsGet(NEWS_KEY, []) || [];
 
   renderBento();
   renderCart();
   updateBagCount();
   setManifestoBackground();
-}
-
-function saveCatalog() {
-  if (!lsSet(STORAGE_KEY, catalog)) {
-    showToast("Could not save — storage full or blocked.", true);
-    return false;
-  }
-  return true;
 }
 
 function saveCart() {
@@ -593,32 +576,6 @@ function saveCart() {
 
 function saveOrders() {
   lsSet(ORDERS_KEY, orders);
-}
-
-/* Keep known seed products on the correct images (fixes stale localStorage) */
-const SEED_IMAGE_BY_ID = Object.fromEntries(
-  SEED_PRODUCTS.map((p) => [p.id, p.image])
-);
-
-function normalizeCatalogImages() {
-  let changed = false;
-  catalog = catalog.map((p) => {
-    const seedImg = SEED_IMAGE_BY_ID[p.id];
-    if (seedImg && p.image !== seedImg) {
-      changed = true;
-      return { ...p, image: seedImg };
-    }
-    // Fix old wrong filenames from earlier builds
-    if (p.image && /product-craft-red\.jpg|product-go-izi\.jpg|product-marked\.jpg|product-craft-white\.jpg/.test(p.image)) {
-      const byName = SEED_PRODUCTS.find((s) => s.id === p.id || s.name === p.name);
-      if (byName) {
-        changed = true;
-        return { ...p, image: byName.image };
-      }
-    }
-    return p;
-  });
-  if (changed) lsSet(STORAGE_KEY, catalog);
 }
 
 /* ---------- storefront render ---------- */
@@ -649,7 +606,6 @@ function productCardHtml(p) {
 function renderBento() {
   const grid = document.getElementById("bentoGrid");
   if (!grid) return;
-  normalizeCatalogImages();
 
   const visible = catalog.filter((p) => p.visible);
   const idNum = (p) => parseInt(String(p.id).replace(/\D/g, ""), 10) || 0;
@@ -813,7 +769,6 @@ function closeCart() {
 function hideAllMainViews() {
   document.getElementById("view-site").style.display = "none";
   document.getElementById("view-shop").style.display = "none";
-  document.getElementById("view-admin").classList.remove("active");
   document.getElementById("view-checkout").classList.remove("active");
   document.getElementById("view-success").classList.remove("active");
   closeCart();
@@ -1210,23 +1165,42 @@ function closeAccount() {
 }
 
 /* ---------- newsletter ---------- */
+/* sign-ups are collected by Netlify Forms: Netlify dashboard → Forms → newsletter */
 function submitNewsletter(e) {
   e.preventDefault();
   const form = e.target;
   const input = form.querySelector('input[type="email"]');
+  const button = form.querySelector('button[type="submit"]');
   const note = form.parentElement.querySelector(".news-note");
   const email = (input.value || "").trim().toLowerCase();
   if (!email || !email.includes("@")) {
     showToast("Enter a valid email.", true);
     return false;
   }
-  if (!subscribers.includes(email)) {
-    subscribers.push(email);
-    lsSet(NEWS_KEY, subscribers);
-  }
-  input.value = "";
-  if (note) note.textContent = "You're on the list. Next drop hits your inbox first.";
-  showToast("You're on the list");
+  input.value = email;
+  const body = new URLSearchParams(new FormData(form));
+  body.set("form-name", form.getAttribute("name"));
+  button.disabled = true;
+  if (note) note.textContent = "";
+
+  fetch("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  })
+    .then((res) => {
+      if (!res.ok) throw new Error("sign-up failed: " + res.status);
+      input.value = "";
+      if (note) note.textContent = "You're on the list. Next drop hits your inbox first.";
+      showToast("You're on the list");
+    })
+    .catch(() => {
+      if (note) note.textContent = "That didn't go through. Please try again.";
+      showToast("Sign-up failed. Try again.", true);
+    })
+    .finally(() => {
+      button.disabled = false;
+    });
   return false;
 }
 
@@ -1425,257 +1399,6 @@ function enterSite() {
   }, 1150);
 }
 
-/* ---------- studio ---------- */
-function openAdmin() {
-  hideAllMainViews();
-  document.getElementById("view-admin").classList.add("active");
-  document.getElementById("studioGate").style.display = "flex";
-  document.getElementById("studioDashboard").style.display = "none";
-  document.getElementById("gateInput").value = "";
-  document.getElementById("gateErr").textContent = "";
-  document.body.classList.remove("lock-scroll");
-  window.scrollTo(0, 0);
-}
-
-function closeAdmin() {
-  document.getElementById("view-admin").classList.remove("active");
-  document.getElementById("view-site").style.display = "";
-  document.getElementById("view-shop").style.display = "none";
-  renderBento();
-  window.scrollTo(0, 0);
-}
-
-function checkGate() {
-  const val = document.getElementById("gateInput").value;
-  if (val === GATE_CODE) {
-    document.getElementById("studioGate").style.display = "none";
-    document.getElementById("studioDashboard").style.display = "block";
-    renderStudioList();
-    renderStudioOrders();
-    renderStudioSubs();
-  } else {
-    document.getElementById("gateErr").textContent = "Incorrect code — try again.";
-  }
-}
-
-function switchStudioTab(tab) {
-  document.querySelectorAll(".studio-tab").forEach((t) => {
-    t.classList.toggle("active", t.dataset.tab === tab);
-  });
-  document.getElementById("studioProducts").classList.toggle("active", tab === "products");
-  document.getElementById("studioOrders").classList.toggle("active", tab === "orders");
-  document.getElementById("studioSubscribers").classList.toggle("active", tab === "subscribers");
-  if (tab === "orders") renderStudioOrders();
-  if (tab === "subscribers") renderStudioSubs();
-}
-
-function renderStudioList() {
-  const list = document.getElementById("studioList");
-  if (!list) return;
-  if (!catalog.length) {
-    list.innerHTML =
-      '<div class="empty-state">No drops yet — add your first one above.</div>';
-    return;
-  }
-  list.innerHTML = catalog
-    .map(
-      (p) => `
-    <div class="studio-row ${p.visible ? "" : "hidden-item"}">
-      <img class="thumb" src="${productImageSrc(p.image)}" alt="">
-      <div class="r-name">${escapeHtml(p.name)}${
-        p.tag ? `<span class="tag-chip">${escapeHtml(p.tag)}</span>` : ""
-      }${
-        p.inStock === false
-          ? `<span class="tag-chip" style="color:var(--fg-dim);">Out of Stock</span>`
-          : ""
-      }</div>
-      <div class="r-cat">${escapeHtml(p.category)}${
-        p.subcategory ? " · " + escapeHtml(p.subcategory) : ""
-      }</div>
-      <div class="r-price">${formatNGN(p.price)}</div>
-      <div class="r-actions">
-        <button type="button" class="toggle ${p.visible ? "on" : ""}" role="switch" aria-checked="${p.visible}" onclick="toggleVisible('${p.id}')"><span class="knob"></span></button>
-        <button class="icon-btn" onclick="openForm('${p.id}')" title="Edit" aria-label="Edit">✎</button>
-        <button class="icon-btn danger" onclick="deleteProduct('${p.id}')" title="Delete" aria-label="Delete">🗑</button>
-      </div>
-    </div>`
-    )
-    .join("");
-}
-
-function renderStudioOrders() {
-  const list = document.getElementById("studioOrderList");
-  if (!list) return;
-  if (!orders.length) {
-    list.innerHTML = '<div class="empty-state">No orders yet.</div>';
-    return;
-  }
-  list.innerHTML = orders
-    .map((o) => {
-      const items = (o.items || [])
-        .map((i) => escapeHtml(i.name) + " ×" + i.qty)
-        .join(", ");
-      return `
-      <div class="studio-row">
-        <div class="r-name" style="grid-column:1/-1;">
-          <strong>${escapeHtml(o.ref)}</strong>
-          <span class="tag-chip">${escapeHtml(o.status)}</span>
-          <div style="margin-top:8px;font-weight:400;color:var(--fg-dim);font-size:13px;">
-            ${escapeHtml(o.customer?.name || "")} · ${escapeHtml(o.customer?.email || "")}<br>
-            ${items}<br>
-            ${formatNGN(o.total)} · ${escapeHtml(o.payMethod || "card")}
-          </div>
-        </div>
-      </div>`;
-    })
-    .join("");
-}
-
-function renderStudioSubs() {
-  const list = document.getElementById("studioSubList");
-  if (!list) return;
-  if (!subscribers.length) {
-    list.innerHTML = '<div class="empty-state">No subscribers yet.</div>';
-    return;
-  }
-  list.innerHTML = subscribers
-    .map(
-      (email) => `
-    <div class="studio-row">
-      <div class="r-name" style="grid-column:1/-1;">${escapeHtml(email)}</div>
-    </div>`
-    )
-    .join("");
-}
-
-function toggleVisible(id) {
-  const p = catalog.find((x) => x.id === id);
-  if (!p) return;
-  p.visible = !p.visible;
-  renderStudioList();
-  if (saveCatalog()) showToast(p.visible ? "Now live on site" : "Hidden from site");
-}
-
-function deleteProduct(id) {
-  if (!confirm("Delete this drop permanently? This cannot be undone.")) return;
-  catalog = catalog.filter((x) => x.id !== id);
-  renderStudioList();
-  if (saveCatalog()) showToast("Drop deleted");
-}
-
-function openForm(id) {
-  editingId = id || null;
-  pendingImageData = null;
-  const form = document.getElementById("studioForm");
-  form.classList.add("open");
-  document.getElementById("formTitle").textContent = id ? "Edit Drop" : "Add New Drop";
-
-  if (id) {
-    const p = catalog.find((x) => x.id === id);
-    document.getElementById("fName").value = p.name;
-    document.getElementById("fPrice").value = p.price;
-    document.getElementById("fCompareAt").value = p.compareAt || "";
-    document.getElementById("fCategory").value = p.category;
-    document.getElementById("fSubcategory").value = p.subcategory || "";
-    document.getElementById("fTag").value = p.tag || "";
-    document.getElementById("fColors").value = p.colors || 1;
-    document.getElementById("fSize").value = p.size || "normal";
-    document.getElementById("fVisible").value = String(!!p.visible);
-    document.getElementById("fInStock").value = String(p.inStock !== false);
-    document.getElementById("fDesc").value = p.description || "";
-    const preview = document.getElementById("fImgPreview");
-    preview.src = p.image;
-    preview.style.display = "block";
-    pendingImageData = p.image;
-  } else {
-    document.getElementById("fName").value = "";
-    document.getElementById("fPrice").value = "";
-    document.getElementById("fCompareAt").value = "";
-    document.getElementById("fCategory").value = "Tops";
-    document.getElementById("fSubcategory").value = "";
-    document.getElementById("fTag").value = "";
-    document.getElementById("fColors").value = 1;
-    document.getElementById("fSize").value = "normal";
-    document.getElementById("fVisible").value = "true";
-    document.getElementById("fInStock").value = "true";
-    document.getElementById("fDesc").value = "";
-    const preview = document.getElementById("fImgPreview");
-    preview.src = "";
-    preview.style.display = "none";
-  }
-  form.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function closeForm() {
-  document.getElementById("studioForm").classList.remove("open");
-  editingId = null;
-  pendingImageData = null;
-}
-
-function handleImageUpload(evt) {
-  const file = evt.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxW = 1000;
-      const scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-      pendingImageData = dataUrl;
-      const preview = document.getElementById("fImgPreview");
-      preview.src = dataUrl;
-      preview.style.display = "block";
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function saveForm() {
-  const name = document.getElementById("fName").value.trim();
-  const price = parseFloat(document.getElementById("fPrice").value);
-  if (!name || isNaN(price)) {
-    showToast("Add a name and a valid price before saving.", true);
-    return;
-  }
-  if (!pendingImageData) {
-    showToast("Add a product image before saving.", true);
-    return;
-  }
-  const compareAtRaw = document.getElementById("fCompareAt").value;
-  const data = {
-    name,
-    price,
-    compareAt: compareAtRaw ? parseFloat(compareAtRaw) : null,
-    category: document.getElementById("fCategory").value,
-    subcategory: document.getElementById("fSubcategory").value.trim(),
-    tag: document.getElementById("fTag").value,
-    colors: parseInt(document.getElementById("fColors").value) || 1,
-    size: document.getElementById("fSize").value,
-    visible: document.getElementById("fVisible").value === "true",
-    inStock: document.getElementById("fInStock").value === "true",
-    description: document.getElementById("fDesc").value.trim(),
-    image: pendingImageData,
-  };
-
-  if (editingId) {
-    const idx = catalog.findIndex((x) => x.id === editingId);
-    if (idx > -1) catalog[idx] = { ...catalog[idx], ...data };
-  } else {
-    catalog.push({ id: "p" + Date.now(), ...data });
-  }
-
-  closeForm();
-  renderStudioList();
-  if (saveCatalog()) showToast("Saved — now live on the site.");
-}
-
 /* ---------- toast ---------- */
 let toastTimer = null;
 function showToast(msg, isErr) {
@@ -1784,7 +1507,6 @@ document.addEventListener("click", (e) => {
 function showSite() {
   document.getElementById("view-site").style.display = "";
   document.getElementById("view-shop").style.display = "none";
-  document.getElementById("view-admin").classList.remove("active");
   document.getElementById("view-checkout").classList.remove("active");
   document.getElementById("view-success").classList.remove("active");
 }
@@ -1812,7 +1534,6 @@ function goToSection(id) {
 function goShop(category, subcategory) {
   document.getElementById("view-site").style.display = "none";
   document.getElementById("view-shop").style.display = "block";
-  document.getElementById("view-admin").classList.remove("active");
   document.getElementById("view-checkout").classList.remove("active");
   document.getElementById("view-success").classList.remove("active");
   closeAllMegaMenus();

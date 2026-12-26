@@ -265,7 +265,7 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)" aria-expanded="false"><span>How do IZI tees fit?</span><span class="plus">+</span></button>
-            <div class="faq-a"><div class="faq-a-inner"><p>Most graphic tees run true to size with a relaxed, easy fit. Check each product's description for specific notes as the admin updates fit details per drop.</p></div></div>
+            <div class="faq-a"><div class="faq-a-inner"><p>Most graphic tees run true to size with a relaxed, easy fit. Check each product's description for specific fit notes.</p></div></div>
           </div>
         </div>
       </div>
@@ -275,8 +275,9 @@
       <div class="wrap">
         <div class="eyebrow" style="justify-content:center;">Stay In The Loop</div>
         <h3>Get first access to the next drop</h3>
-        <form class="news-form" id="newsForm" onsubmit="return submitNewsletter(event);">
-          <input type="email" id="newsEmail" placeholder="Enter your email" required autocomplete="email">
+        <form class="news-form" id="newsForm" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="return submitNewsletter(event);">
+          <p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+          <input type="email" id="newsEmail" name="email" placeholder="Enter your email" required autocomplete="email">
           <button type="submit">Notify Me</button>
         </form>
         <div class="news-note" id="newsNote" aria-live="polite"></div>
@@ -317,7 +318,6 @@
         <div class="foot-bottom">
           <span>© 2026 IZI. All rights reserved.</span>
           <button type="button" class="to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to top <span class="arr arr-up" aria-hidden="true"></span></button>
-          <a href="#" class="studio-link" onclick="openAdmin();return false;">Studio</a>
         </div>
       </div>
     </footer>
@@ -504,8 +504,9 @@
         <section class="shop-news" aria-label="Newsletter">
           <h3>Get first access to the next drop</h3>
           <p>No spam. Just the drop, before everyone else.</p>
-          <form class="news-form" onsubmit="return submitNewsletter(event);">
-            <input type="email" placeholder="Enter your email" required autocomplete="email" aria-label="Email address">
+          <form class="news-form" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="return submitNewsletter(event);">
+            <p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+            <input type="email" name="email" placeholder="Enter your email" required autocomplete="email" aria-label="Email address">
             <button type="submit">Notify Me</button>
           </form>
           <div class="news-note" aria-live="polite"></div>
@@ -547,7 +548,6 @@
         <div class="foot-bottom">
           <span>© 2026 IZI. All rights reserved.</span>
           <button type="button" class="to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to top <span class="arr arr-up" aria-hidden="true"></span></button>
-          <a href="#" class="studio-link" onclick="openAdmin();return false;">Studio</a>
         </div>
       </div>
     </footer>
@@ -798,136 +798,6 @@
     </div>
   </div>
 
-  <!-- ================= STUDIO ================= -->
-  <div id="view-admin">
-    <div id="studioGate" class="studio-gate">
-      <span style="font-family:var(--display); font-weight:700; font-size:20px;">IZI Studio</span>
-      <h2>Enter Access Code</h2>
-      <input id="gateInput" type="password" placeholder="Access code" autocomplete="off" onkeydown="if(event.key==='Enter')checkGate()">
-      <button class="btn-primary" onclick="checkGate()">Unlock Studio</button>
-      <div class="err" id="gateErr"></div>
-      <div class="hint">This is a soft deterrent, not real security — the code lives in this page's source. Change it there before sharing this link publicly, and don't rely on it to protect anything sensitive.</div>
-      <a href="#" class="btn-ghost" onclick="closeAdmin();return false;" style="margin-top:10px;">← Back to Site</a>
-    </div>
-
-    <div id="studioDashboard" style="display:none;">
-      <div class="studio-header">
-        <div class="studio-title"><span class="dot"></span> IZI Studio</div>
-        <a href="#" class="btn-ghost" onclick="closeAdmin();return false;">← Back to Live Site</a>
-      </div>
-
-      <div class="studio-body">
-        <div class="studio-tabs">
-          <button type="button" class="studio-tab active" data-tab="products" onclick="switchStudioTab('products')">Products</button>
-          <button type="button" class="studio-tab" data-tab="orders" onclick="switchStudioTab('orders')">Orders</button>
-          <button type="button" class="studio-tab" data-tab="subscribers" onclick="switchStudioTab('subscribers')">Newsletter</button>
-        </div>
-
-        <div class="studio-panel active" id="studioProducts">
-          <div id="studioForm">
-            <div class="form-card">
-              <h4 id="formTitle">Add New Drop</h4>
-              <div class="form-grid">
-                <div class="form-field">
-                  <label for="fName">Product Name</label>
-                  <input id="fName" type="text" placeholder="e.g. Craft Youth Tee — Red">
-                </div>
-                <div class="form-field">
-                  <label for="fPrice">Price (₦)</label>
-                  <input id="fPrice" type="number" step="1" placeholder="25000">
-                </div>
-                <div class="form-field">
-                  <label for="fCompareAt">Compare-At Price (₦, optional)</label>
-                  <input id="fCompareAt" type="number" step="1" placeholder="Leave blank if no discount">
-                </div>
-                <div class="form-field">
-                  <label for="fCategory">Category</label>
-                  <select id="fCategory">
-                    <option>Tops</option>
-                    <option>Bottoms</option>
-                    <option>Headwear</option>
-                    <option>Accessories</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="fSubcategory">Subcategory (optional)</label>
-                  <input id="fSubcategory" type="text" placeholder="e.g. Tees, Hoodies, Caps">
-                </div>
-                <div class="form-field">
-                  <label for="fTag">Tag</label>
-                  <select id="fTag">
-                    <option value="">None</option>
-                    <option value="New">New</option>
-                    <option value="Sale">Sale</option>
-                    <option value="Limited">Limited</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="fColors">Colors Available</label>
-                  <input id="fColors" type="number" min="1" step="1" placeholder="1">
-                </div>
-                <div class="form-field">
-                  <label for="fSize">Tile Size (Bento)</label>
-                  <select id="fSize">
-                    <option value="normal">Normal</option>
-                    <option value="wide">Wide</option>
-                    <option value="tall">Tall</option>
-                    <option value="big">Big (Feature)</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="fVisible">Visible On Site</label>
-                  <select id="fVisible">
-                    <option value="true">Yes — Show on site</option>
-                    <option value="false">No — Hidden</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="fInStock">Stock Status</label>
-                  <select id="fInStock">
-                    <option value="true">In Stock</option>
-                    <option value="false">Out of Stock</option>
-                  </select>
-                </div>
-                <div class="form-field full">
-                  <label for="fDesc">Description</label>
-                  <textarea id="fDesc" placeholder="Short product story or fit notes..."></textarea>
-                </div>
-                <div class="form-field full">
-                  <label for="fImgInput">Product Image</label>
-                  <div class="upload-zone">
-                    <img id="fImgPreview" src="" alt="" style="display:none;">
-                    <input id="fImgInput" type="file" accept="image/*" onchange="handleImageUpload(event)">
-                    <span class="u-text">JPG/PNG — resized automatically for the site.</span>
-                  </div>
-                </div>
-              </div>
-              <div class="form-actions">
-                <button class="btn-save" onclick="saveForm()">Save Drop</button>
-                <button class="btn-cancel" onclick="closeForm()">Cancel</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="studio-toolbar">
-            <h3>All Collections</h3>
-            <button class="btn-add" onclick="openForm()">+ Add New Drop</button>
-          </div>
-          <div id="studioList" class="studio-list"></div>
-        </div>
-
-        <div class="studio-panel" id="studioOrders">
-          <div class="studio-toolbar"><h3>Orders</h3></div>
-          <div id="studioOrderList" class="studio-list"></div>
-        </div>
-
-        <div class="studio-panel" id="studioSubscribers">
-          <div class="studio-toolbar"><h3>Newsletter</h3></div>
-          <div id="studioSubList" class="studio-list"></div>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div id="toast" role="status" aria-live="polite"></div>
 

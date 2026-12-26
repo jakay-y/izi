@@ -17,7 +17,7 @@ npx --yes serve .
 IZI/
 ├── index.html          # markup (all views)
 ├── css/styles.css      # design system + new flow UI
-├── js/app.js           # cart, checkout, search, account, studio
+├── js/app.js           # cart, checkout, search, account, newsletter
 ├── assets/             # logo, hero, products, community
 └── izi-site (10).html  # original prototype (reference)
 ```
@@ -33,9 +33,8 @@ IZI/
 | **Checkout** | Guest form, shipping, mock payment, order success |
 | **Search** | Full-screen search over catalog |
 | **Account** | Guest profile + order history (local) |
-| **Newsletter** | Email capture (local) |
+| **Newsletter** | Sign-ups collected by Netlify Forms (Netlify → Forms → newsletter) |
 | **Frequency** | Pick RIOT / CLEAN / SIGNAL / STATIC → matched piece → bag |
-| Studio | Code `IZI2026` — products, **orders**, **subscribers** |
 
 ### Image map (from original HTML)
 
@@ -50,8 +49,6 @@ IZI/
 | `product-go-izi-baby.jpg` | Go Izi Baby Tee — White |
 | `product-marked-as-different.jpg` | Marked As Different |
 
-## Studio
+## Updating products
 
-Footer → **Studio** → access code: `IZI2026`
-
-Data persists in `localStorage` on this browser only.
+Edit `SEED_PRODUCTS` in `js/app.js`, then push to `main`.
