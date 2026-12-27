@@ -2807,6 +2807,37 @@ nav .right button.desktop-only {
   min-height: 16px;
 }
 
+/* ---------- Contact ---------- */
+#contact {
+  padding: 100px 0;
+  border-top: 1px solid var(--line);
+}
+
+.contact-lead {
+  margin: 14px 0 0;
+  color: var(--fg-dim);
+  font-size: 15px;
+}
+
+.contact-form {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.contact-send {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.contact-form .news-note {
+  text-align: center;
+}
+
+.field-grid textarea {
+  resize: vertical;
+}
+
 /* ---------- Footer ---------- */
 footer {
   background: var(--bg-2);

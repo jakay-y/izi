@@ -116,7 +116,7 @@
           </div>
         </div>
         <a href="#manifesto" onclick="goToSection('manifesto');return false;">Journal</a>
-        <a href="#trust" onclick="goToSection('trust');return false;">Support</a>
+        <a href="#contact" onclick="goToSection('contact');return false;">Support</a>
       </div>
       <a class="brand-mark" href="/" aria-label="IZI home" onclick="goHome();return false;">
         <img src="assets/logo.png" alt="IZI">
@@ -222,8 +222,8 @@
         <div class="trust-grid">
           <div class="trust-item">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
-            <div class="t">Nigeria-Wide Delivery</div>
-            <div class="d">Ships from Port Harcourt across Nigeria, tracked.</div>
+            <div class="t">Worldwide Delivery</div>
+            <div class="d">Ships from Port Harcourt to anywhere in the world, tracked.</div>
           </div>
           <div class="trust-item">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M3 10h18"/></svg>
@@ -253,7 +253,7 @@
         <div class="faq-list reveal">
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)" aria-expanded="false"><span>How long does shipping take?</span><span class="plus">+</span></button>
-            <div class="faq-a"><div class="faq-a-inner"><p>Orders ship from Port Harcourt within 3–5 business days. Delivery timelines vary by city across Nigeria.</p></div></div>
+            <div class="faq-a"><div class="faq-a-inner"><p>Orders ship worldwide from Port Harcourt within 3–5 business days. Delivery time depends on where you are.</p></div></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)" aria-expanded="false"><span>What if a piece sells out?</span><span class="plus">+</span></button>
@@ -268,6 +268,34 @@
             <div class="faq-a"><div class="faq-a-inner"><p>Most graphic tees run true to size with a relaxed, easy fit. Check each product's description for specific fit notes.</p></div></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="wrap">
+        <div class="section-head reveal" style="justify-content:center; text-align:center; flex-direction:column; align-items:center;">
+          <div class="section-title">Contact Us</div>
+          <p class="contact-lead">Ask about an order, sizing or delivery. We'll reply by email.</p>
+        </div>
+        <form class="contact-form" id="contactForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="return submitContact(event);">
+          <p hidden><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+          <div class="field-grid">
+            <div>
+              <label for="ctName">Name</label>
+              <input id="ctName" name="name" type="text" required autocomplete="name">
+            </div>
+            <div>
+              <label for="ctEmail">Email</label>
+              <input id="ctEmail" name="email" type="email" required autocomplete="email">
+            </div>
+            <div class="full">
+              <label for="ctMessage">Message</label>
+              <textarea id="ctMessage" name="message" rows="5" required></textarea>
+            </div>
+          </div>
+          <div class="contact-send"><button type="submit" class="btn-riot">Send Message</button></div>
+          <div class="news-note" id="contactNote" aria-live="polite"></div>
+        </form>
       </div>
     </section>
 
@@ -307,7 +335,7 @@
             <div class="h">Help</div>
             <a href="#" onclick="goToSection('faq');return false;">Shipping</a>
             <a href="#" onclick="goToSection('faq');return false;">Returns</a>
-            <a href="#" onclick="goToSection('trust');return false;">Contact</a>
+            <a href="#" onclick="goToSection('contact');return false;">Contact</a>
           </div>
           <div class="foot-col">
             <div class="h">Company</div>
@@ -396,7 +424,7 @@
           </div>
         </div>
         <a href="#" onclick="goToSection('manifesto');return false;">Journal</a>
-        <a href="#" onclick="goToSection('trust');return false;">Support</a>
+        <a href="#" onclick="goToSection('contact');return false;">Support</a>
       </div>
       <a class="brand-mark" href="/" aria-label="IZI home" onclick="goHome();return false;">
         <img src="assets/logo.png" alt="IZI">
@@ -537,7 +565,7 @@
             <div class="h">Help</div>
             <a href="#" onclick="goToSection('faq');return false;">Shipping</a>
             <a href="#" onclick="goToSection('faq');return false;">Returns</a>
-            <a href="#" onclick="goToSection('trust');return false;">Contact</a>
+            <a href="#" onclick="goToSection('contact');return false;">Contact</a>
           </div>
           <div class="foot-col">
             <div class="h">Company</div>
@@ -574,7 +602,7 @@
               </div>
               <div class="full">
                 <label for="coPhone">Phone</label>
-                <input id="coPhone" type="tel" required autocomplete="tel" placeholder="+234...">
+                <input id="coPhone" type="tel" required autocomplete="tel" placeholder="With country code, e.g. +234...">
               </div>
               <div class="full">
                 <label for="coAddress">Street Address</label>
@@ -585,8 +613,12 @@
                 <input id="coCity" type="text" required autocomplete="address-level2" placeholder="Port Harcourt">
               </div>
               <div>
-                <label for="coState">State</label>
+                <label for="coState">State / Region</label>
                 <input id="coState" type="text" required autocomplete="address-level1" placeholder="Rivers">
+              </div>
+              <div class="full">
+                <label for="coCountry">Country</label>
+                <input id="coCountry" type="text" required autocomplete="country-name" value="Nigeria">
               </div>
               <div class="full">
                 <label for="coNotes">Order Notes (optional)</label>
@@ -647,7 +679,7 @@
         <a href="#" onclick="goShop('Accessories');closeMobileMenu();return false;">Accessories</a>
       </div>
       <a href="#" onclick="goToSection('manifesto');closeMobileMenu();return false;">Journal <span class="arr" aria-hidden="true"></span></a>
-      <a href="#" onclick="goToSection('trust');closeMobileMenu();return false;">Support <span class="arr" aria-hidden="true"></span></a>
+      <a href="#" onclick="goToSection('contact');closeMobileMenu();return false;">Support <span class="arr" aria-hidden="true"></span></a>
     </div>
     <div class="mm-foot">
       <a href="#" onclick="closeMobileMenu();openSearch();return false;">Search</a>
@@ -737,7 +769,7 @@
     <div class="cart-body" id="cartBody"></div>
     <div class="cart-foot" id="cartFoot" hidden>
       <div class="cart-sub"><span>Subtotal</span><b id="cartSubtotal">₦0.00</b></div>
-      <div class="cart-ship-note" id="cartShipNote">Free shipping on orders over ₦75,000</div>
+      <div class="cart-ship-note" id="cartShipNote" hidden></div>
       <button type="button" class="btn-riot" onclick="goCheckout()">Checkout</button>
       <button type="button" class="btn-ghost" style="width:100%;text-align:center;border:none;" onclick="closeCart();goShop('All');">Continue Shopping</button>
     </div>

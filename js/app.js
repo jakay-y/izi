@@ -6,6 +6,9 @@
 const CART_KEY = "izi-cart-v1";
 const ORDERS_KEY = "izi-orders-v1";
 const ACCOUNT_KEY = "izi-account-v1";
+/* No delivery charge for now. To charge again, set DELIVERY_FEE to a naira amount;
+   orders of FREE_SHIP_AT and above then ship free. */
+const DELIVERY_FEE = 0;
 const FREE_SHIP_AT = 75000;
 /** Fallback size list when a product has no sizes[] */
 const SIZES = ["S", "M", "L", "XL", "XXL"];
@@ -741,11 +744,12 @@ function renderCart() {
     const sub = cartSubtotal();
     document.getElementById("cartSubtotal").textContent = formatNGN(sub);
     const note = document.getElementById("cartShipNote");
+    note.hidden = !DELIVERY_FEE;
     if (sub >= FREE_SHIP_AT) {
       note.textContent = "You qualify for free shipping.";
     } else {
       note.textContent =
-        "Free shipping on orders over ₦75,000 — " +
+        "Free shipping on orders over " + formatNGN(FREE_SHIP_AT) + " — " +
         formatNGN(FREE_SHIP_AT - sub) +
         " away.";
     }
@@ -823,12 +827,12 @@ function renderCheckoutSummary() {
     .join("");
 
   const sub = cartSubtotal();
-  const ship = sub >= FREE_SHIP_AT ? 0 : 3500;
+  const ship = sub >= FREE_SHIP_AT ? 0 : DELIVERY_FEE;
   const total = sub + ship;
 
   totals.innerHTML = `
     <div class="row"><span>Subtotal</span><span>${formatNGN(sub)}</span></div>
-    <div class="row"><span>Shipping</span><span>${ship === 0 ? "Free" : formatNGN(ship)}</span></div>
+    ${DELIVERY_FEE ? `<div class="row"><span>Shipping</span><span>${ship ? formatNGN(ship) : "Free"}</span></div>` : ""}
     <div class="row total"><span>Total</span><span>${formatNGN(total)}</span></div>`;
 }
 
@@ -853,21 +857,22 @@ function placeOrder(e) {
   const address = document.getElementById("coAddress").value.trim();
   const city = document.getElementById("coCity").value.trim();
   const state = document.getElementById("coState").value.trim();
+  const country = document.getElementById("coCountry").value.trim();
   const notes = document.getElementById("coNotes").value.trim();
   const payMethod =
     (document.querySelector('input[name="payMethod"]:checked') || {}).value || "card";
 
-  if (!name || !email || !phone || !address || !city || !state) {
+  if (!name || !email || !phone || !address || !city || !state || !country) {
     showToast("Fill in all required fields.", true);
     return false;
   }
 
   const sub = cartSubtotal();
-  const ship = sub >= FREE_SHIP_AT ? 0 : 3500;
+  const ship = sub >= FREE_SHIP_AT ? 0 : DELIVERY_FEE;
   const total = sub + ship;
   const ref = "IZI-" + Date.now().toString(36).toUpperCase();
   const amountKobo = Math.round(total * 100);
-  const deliveryAddress = [address, city, state, notes]
+  const deliveryAddress = [address, city, state, country, notes]
     .filter(Boolean)
     .join(", ");
 
@@ -880,7 +885,7 @@ function placeOrder(e) {
     payMethod,
     paystack_reference: null,
     order_number: null,
-    customer: { name, email, phone, address, city, state, notes },
+    customer: { name, email, phone, address, city, state, country, notes },
     items: cart.map((c) => ({ ...c })),
     subtotal: sub,
     shipping: ship,
@@ -1164,8 +1169,43 @@ function closeAccount() {
   /* no-op */
 }
 
-/* ---------- newsletter ---------- */
-/* sign-ups are collected by Netlify Forms: Netlify dashboard → Forms → newsletter */
+/* ---------- newsletter and contact ---------- */
+/* both forms are collected by Netlify Forms: Netlify dashboard → Forms */
+function postNetlifyForm(form) {
+  const body = new URLSearchParams(new FormData(form));
+  body.set("form-name", form.getAttribute("name"));
+  return fetch("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+  }).then((res) => {
+    if (!res.ok) throw new Error("form failed: " + res.status);
+  });
+}
+
+function submitContact(e) {
+  e.preventDefault();
+  const form = e.target;
+  const note = document.getElementById("contactNote");
+  if (form.dataset.busy) return false;
+  form.dataset.busy = "1";
+  note.textContent = "Sending…";
+  postNetlifyForm(form)
+    .then(() => {
+      form.reset();
+      note.textContent = "Message sent. We'll reply by email.";
+      showToast("Message sent");
+    })
+    .catch(() => {
+      note.textContent = "Your message didn't send. Please try again.";
+      showToast("Message not sent. Try again.", true);
+    })
+    .finally(() => {
+      delete form.dataset.busy;
+    });
+  return false;
+}
+
 function submitNewsletter(e) {
   e.preventDefault();
   const form = e.target;
@@ -1178,18 +1218,11 @@ function submitNewsletter(e) {
     return false;
   }
   input.value = email;
-  const body = new URLSearchParams(new FormData(form));
-  body.set("form-name", form.getAttribute("name"));
   button.disabled = true;
   if (note) note.textContent = "";
 
-  fetch("/", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  })
-    .then((res) => {
-      if (!res.ok) throw new Error("sign-up failed: " + res.status);
+  postNetlifyForm(form)
+    .then(() => {
       input.value = "";
       if (note) note.textContent = "You're on the list. Next drop hits your inbox first.";
       showToast("You're on the list");
